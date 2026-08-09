@@ -1,0 +1,38 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: stock-advisor-server
+  datasource:
+    url: jdbc:mysql://localhost:3306/stock_advisor?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: junhee
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      # 테이블은 stock-advisor(Prisma) 쪽에서 이미 만들어서 관리 중 — 여기선
+      # 절대 스키마를 건드리면 안 되니 validate/none으로만 둡니다.
+      ddl-auto: none
+      naming:
+        # Spring Boot 기본 네이밍 전략은 @Column(name="addedAt")처럼 명시적으로
+        # 적어도 스네이크케이스(added_at)로 다시 바꿔버립니다. 근데 실제 테이블은
+        # Prisma가 만든 카멜케이스 컬럼(addedAt, capEok, screenerOk, volRatio,
+        # updatedAt 등)이라 그대로 안 맞아요. 이 전략(PhysicalNamingStrategyStandardImpl)은
+        # 이름을 변형 없이 적은 그대로 씁니다.
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    open-in-view: false
+
+# 한국투자증권 KIS Open API 키. stock-advisor/.env.local에 있는 값과 동일한
+# 걸 씁니다. Spring Boot는 .env 파일을 자동으로 안 읽으니, 실행할 때 OS 환경
+# 변수로 넣어주거나(STS4면 Run Configurations > Environment 탭), 로컬 테스트용으로
+# 아래 값을 직접 채워서 써도 됩니다 (이 파일은 .gitignore에 안 걸려있으니 실제
+# 키를 직접 적을 거면 커밋하지 않도록 주의).
+kis:
+  app-key: ${KIS_APP_KEY:}
+  app-secret: ${KIS_APP_SECRET:}
+  env: ${KIS_ENV:real}
+  # 실시간으로 볼 종목 코드 (콤마 구분). 웹소켓 세션당 구독 가능 종목 수가
+  # 40개 안팎으로 제한돼 있어서, 일단 보유/관심 종목처럼 적은 수만 넣는 걸
+  # 추천합니다. (기본값: 홈 화면 예시 포트폴리오 4종목)
+  watchlist: 005930,000660,035420,373220
