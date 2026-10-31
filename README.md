@@ -27,8 +27,9 @@ KIS 웹소켓 실시간 체결가 기반 상시 실행 워커입니다. Next.js 
   Environment 탭에서 추가):
   - `KIS_APP_KEY`, `KIS_APP_SECRET` — `stock-advisor/.env.local`과 동일한 값
   - `KIS_ENV` — `real` 또는 `virtual` (기본값 `real`)
+  - `DB_PASSWORD` — DB 비밀번호 (`stock-advisor`와 동일한 값, 저장소에는 넣지 않습니다)
 
-`application.yml`의 DB 접속 정보(`junhee`/`5304`/`localhost:3306`)는
+`application.yml`의 DB 접속 정보는
 `stock-advisor`와 동일하게 맞춰뒀습니다. 바뀌었으면 여기도 같이 바꿔주세요.
 
 ## 실행
