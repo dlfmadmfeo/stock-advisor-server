@@ -1,8 +1,6 @@
 package com.stockadvisor.realtimeworker.web;
 
-import com.stockadvisor.realtimeworker.entity.WatchlistEntity;
 import com.stockadvisor.realtimeworker.kis.KisWebSocketClient;
-import com.stockadvisor.realtimeworker.repository.WatchlistRepository;
 import com.stockadvisor.realtimeworker.service.BarHistoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +14,9 @@ import java.util.Set;
  * stock-advisor(Next.js)의 /api/watchlist 라우트가 서버-사이드에서 호출하는
  * 내부 API입니다. 브라우저가 여기 직접 붙는 게 아니라 Next.js를 거쳐서
  * 오기 때문에 CORS 설정은 따로 안 뒀어요 (필요해지면 추가하면 됨).
+ *
+ * DB 쓰기(관심종목 추가·삭제)는 Next.js가 담당하고, 여기서는 KIS 실시간 구독·해제만
+ * 관리한다(유저 구분 없이 전체 종목을 하나의 구독으로 공유).
  */
 @RestController
 @RequestMapping("/watchlist")
@@ -25,12 +26,10 @@ public class WatchlistController {
 
     private final KisWebSocketClient wsClient;
     private final BarHistoryService barHistoryService;
-    private final WatchlistRepository watchlistRepository;
 
-    public WatchlistController(KisWebSocketClient wsClient, BarHistoryService barHistoryService, WatchlistRepository watchlistRepository) {
+    public WatchlistController(KisWebSocketClient wsClient, BarHistoryService barHistoryService) {
         this.wsClient = wsClient;
         this.barHistoryService = barHistoryService;
-        this.watchlistRepository = watchlistRepository;
     }
 
     @GetMapping
@@ -67,16 +66,14 @@ public class WatchlistController {
             return ResponseEntity.status(409).body(Map.of("ok", false, "message", "구독 한도를 초과했어요."));
         }
 
-        watchlistRepository.save(new WatchlistEntity(ticker));
-        log.info("관심종목 추가: {}", ticker);
+        log.info("실시간 구독 시작: {}", ticker);
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
     @DeleteMapping("/{ticker}")
     public ResponseEntity<Map<String, Object>> remove(@PathVariable String ticker) {
         wsClient.unsubscribe(ticker);
-        watchlistRepository.deleteById(ticker);
-        log.info("관심종목 삭제: {}", ticker);
+        log.info("실시간 구독 해제: {}", ticker);
         return ResponseEntity.ok(Map.of("ok", true));
     }
 }

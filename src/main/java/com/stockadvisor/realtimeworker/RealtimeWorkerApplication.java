@@ -1,6 +1,5 @@
 package com.stockadvisor.realtimeworker;
 
-import com.stockadvisor.realtimeworker.entity.WatchlistEntity;
 import com.stockadvisor.realtimeworker.kis.KisProperties;
 import com.stockadvisor.realtimeworker.kis.KisWebSocketClient;
 import com.stockadvisor.realtimeworker.repository.WatchlistRepository;
@@ -32,9 +31,9 @@ public class RealtimeWorkerApplication {
      * 웹소켓을 연결하고 구독합니다. 순서가 바뀌면(웹소켓 먼저 붙으면) 초반
      * 틱 몇 개는 히스토리가 없어서 그냥 버려집니다.
      *
-     * DB에 관심종목이 하나도 없으면(맨 처음 실행) application.yml의
-     * kis.watchlist 기본값을 대신 쓰고, 그걸 그대로 DB에도 저장해서 다음부턴
-     * DB가 기준이 되게 합니다.
+     * 관심종목은 유저별로 저장되므로 findDistinctTickers()로 중복을 제거해 읽는다.
+     * 이 서버는 Watchlist에 쓰지 않으므로(쓰기는 Next.js가 담당), DB가 비어 있으면
+     * application.yml 기본값을 이번 실행의 구독 목록으로만 쓴다.
      */
     @Bean
     CommandLineRunner startup(
@@ -49,16 +48,11 @@ public class RealtimeWorkerApplication {
                 return;
             }
 
-            List<String> watchlist = watchlistRepository.findAll().stream()
-                    .map(WatchlistEntity::getTicker)
-                    .toList();
+            List<String> watchlist = watchlistRepository.findDistinctTickers();
 
             if (watchlist.isEmpty()) {
-                log.info("DB에 관심종목이 없어서 application.yml 기본값으로 초기화합니다.");
+                log.info("DB에 관심종목이 없어서 application.yml 기본값으로 초기화합니다 (DB엔 저장 안 함).");
                 watchlist = props.getWatchlist();
-                for (String ticker : watchlist) {
-                    watchlistRepository.save(new WatchlistEntity(ticker));
-                }
             }
 
             log.info("관심종목 {}개 일봉/주봉 히스토리 시딩 시작...", watchlist.size());
